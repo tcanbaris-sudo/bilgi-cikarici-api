@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bilgi Çıkarıcı</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <h1>Bilgi Çıkarıcı</h1>
+      <span id="badge" class="badge">FREE</span>
+    </header>
+
+    <p id="quota-info" class="status">Kota kontrol ediliyor...</p>
+
+    <button id="run-btn" type="button" class="btn primary">
+      Sayfadaki İçeriği Çek
+    </button>
+
+    <p id="status" class="status">Bekleniyor...</p>
+
+    <div class="field">
+      <label for="result">Çıkarılan Ham Metin</label>
+      <textarea
+        id="result"
+        rows="8"
+        placeholder="Çıkarılan içerik burada görünecek..."
+      ></textarea>
+    </div>
+
+    <button id="copy-btn" type="button" class="btn secondary">
+      Metni Kopyala
+    </button>
+
+    <hr class="divider" />
+
+    <div class="field">
+      <label for="license-key">Pro Lisans Anahtarı</label>
+      <div class="row">
+        <input
+          id="license-key"
+          type="text"
+          placeholder="PRO-XXXX-XXXX"
+        />
+        <button id="activate-license-btn" type="button" class="btn small">
+          Aktifleştir
+        </button>
+      </div>
+    </div>
+
+    <a
+      id="upgrade-link"
+      class="status"
+      href="https://example.com/pro"
+      target="_blank"
+      rel="noopener noreferrer"
+      style="display: none; color: #93c5fd; text-decoration: underline;"
+    >
+      Pro'ya Geçmek için tıklayın
+    </a>
+
+    <div class="field">
+      <label for="format">Çıktı Türü</label>
+      <select id="format">
+        <option value="flashcards">Flashcard (Anki / Çalışma Kartı)</option>
+        <option value="checklist">Kontrol Listesi (Notion / Obsidian)</option>
+        <option value="mindmap">Zihin Haritası (Obsidian / Mermaid)</option>
+      </select>
+    </div>
+
+    <button id="convert-btn" type="button" class="btn primary">
+      Seçili Formata Dönüştür
+    </button>
+
+    <p id="convert-status" class="status">Dönüştürme bekleniyor...</p>
+
+    <div class="field">
+      <label for="converted-result">Dönüştürülen Çıktı</label>
+      <textarea
+        id="converted-result"
+        rows="11"
+        placeholder="Flashcard / Kontrol Listesi / Zihin Haritası burada görünecek..."
+      ></textarea>
+    </div>
+
+    <div class="row">
+      <button id="copy-converted-btn" type="button" class="btn secondary" style="flex: 1;">
+        Çıktıyı Kopyala
+      </button>
+      <button id="download-btn" type="button" class="btn secondary" style="flex: 1;">
+        Dosya İndir (.md / .csv)
+      </button>
+    </div>
+  </div>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>

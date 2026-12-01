@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Bilgi Çıkarıcı - YouTube & Makale",
+  "version": "0.1.0",
+  "description": "YouTube videolarından ve web makalelerinden bilgi çıkarır.",
+  "permissions": ["sidePanel", "activeTab", "scripting", "tabs","storage"],
+  "host_permissions": [
+    "https://*.youtube.com/*",
+    "https://*/*",
+    "http://*/*"
+  ],
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "action": {
+    "default_title": "Bilgi Çıkarıcıyı Aç"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}
