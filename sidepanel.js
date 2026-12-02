@@ -1,5 +1,5 @@
-const API_BASE_URL = "http://localhost:3000"; // Canlıya alınca HTTPS adresinizle değiştirin
-const CHECKOUT_URL = "https://example.com/pro"; // LemonSqueezy / Stripe checkout linkiniz
+const API_BASE_URL = "https://bilgi-cikarici-api.onrender.com";
+const CHECKOUT_URL = "https://tcanbaris.gumroad.com/l/osliun?wanted=true"; // LemonSqueezy / Stripe checkout linkiniz
 
 const runBtn = document.getElementById("run-btn");
 const copyBtn = document.getElementById("copy-btn");
@@ -539,54 +539,173 @@ copyConvertedBtn?.addEventListener("click", async () => {
   }, 1200);
 });
 
-function slugifyFilename(text) {
-  return (text || "not")
-    .toLowerCase()
-    .replace(/ğ/g, "g")
-    .replace(/ü/g, "u")
-    .replace(/ş/g, "s")
-    .replace(/ı/g, "i")
-    .replace(/ö/g, "o")
-    .replace(/ç/g, "c")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 50) || "not";
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
-function buildAnkiCsv(rawCards) {
-  const blocks = rawCards.split(/\n-{3,}\n/);
-  const rows = [];
+function formatTextForPdfHtml(rawText, mode) {
+  const normalizedMode = (mode || "").toLowerCase();
 
-  for (const block of blocks) {
-    const qMatch = block.match(/S:\s*(.+)/i);
-    const aMatch = block.match(/C:\s*([\s\S]+)/i);
-    if (qMatch && aMatch) {
-      const q = qMatch[1].trim().replace(/"/g, '""').replace(/\r?\n/g, " ");
-      const a = aMatch[1].trim().replace(/"/g, '""').replace(/\r?\n/g, "<br>");
-      rows.push(`"${q}";"${a}"`);
+  if (normalizedMode.includes("flash")) {
+    const blocks = rawText
+      .split(/\n-{3,}\n/)
+      .map((b) => b.trim())
+      .filter(Boolean);
+
+    if (blocks.length > 0) {
+      return blocks
+        .map((block, idx) => {
+          const qMatch = block.match(/S:\s*([\s\S]*?)(?=\nC:|$)/i);
+          const aMatch = block.match(/C:\s*([\s\S]*)/i);
+
+          if (qMatch && aMatch) {
+            const qHtml = escapeHtml(qMatch[1].trim()).replace(/\r?\n/g, "<br>");
+            const aHtml = escapeHtml(aMatch[1].trim()).replace(/\r?\n/g, "<br>");
+            return `
+              <div class="card">
+                <div class="card-index">Kart #${idx + 1}</div>
+                <div class="card-q"><strong>Soru:</strong> ${qHtml}</div>
+                <div class="card-a"><strong>Cevap:</strong> ${aHtml}</div>
+              </div>
+            `;
+          }
+
+          return `<div class="card">${escapeHtml(block).replace(/\r?\n/g, "<br>")}</div>`;
+        })
+        .join("");
     }
   }
 
-  return rows.length > 0 ? rows.join("\n") : rawCards;
+  const paragraphs = rawText
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  return paragraphs
+    .map((p) => `<p class="body-p">${escapeHtml(p).replace(/\r?\n/g, "<br>")}</p>`)
+    .join("");
 }
 
-function buildObsidianMarkdown(content) {
-  const today = new Date().toISOString().slice(0, 10);
-  const safeTitle = (lastExtractedMeta.title || "Not").replace(/"/g, "'");
-  return `---
-title: "${safeTitle}"
-source: "${lastExtractedMeta.source}"
-url: "${lastExtractedMeta.url}"
-date: ${today}
-tags:
-  - bilgi-cikarici
-  - ${lastExtractedMeta.source.toLowerCase()}
----
+function exportAsPdf(content, mode) {
+  const title = lastExtractedMeta.title || "İçerik Notu";
+  const source = lastExtractedMeta.source || "Web";
+  const url = lastExtractedMeta.url || "";
+  const today = new Date().toLocaleDateString("tr-TR");
+  const modeLabel = mode ? mode.toUpperCase() : "ÇIKTI";
+  const bodyHtml = formatTextForPdfHtml(content, mode);
 
-# ${lastExtractedMeta.title}
+  const printWin = window.open("", "_blank");
+  if (!printWin) {
+    throw new Error(
+      "PDF penceresi açılamadı. Tarayıcıda açılır pencere (pop-up) engelleyicisini kontrol edin."
+    );
+  }
 
-${content}
-`;
+  printWin.document.open();
+  printWin.document.write(`<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <title>${escapeHtml(title)}</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 18mm;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      color: #111827;
+      line-height: 1.55;
+      margin: 0;
+      padding: 0;
+      font-size: 13px;
+    }
+    .header {
+      border-bottom: 2px solid #111827;
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+    }
+    .title {
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0 0 8px 0;
+      color: #0f172a;
+    }
+    .meta {
+      font-size: 11.5px;
+      color: #4b5563;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .url {
+      word-break: break-all;
+      color: #374151;
+    }
+    .body-p {
+      margin: 0 0 12px 0;
+      page-break-inside: avoid;
+    }
+    .card {
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      background: #fafafa;
+      page-break-inside: avoid;
+    }
+    .card-index {
+      font-size: 11px;
+      font-weight: 700;
+      color: #6b7280;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .card-q {
+      margin-bottom: 6px;
+      color: #111827;
+    }
+    .card-a {
+      color: #1f2937;
+    }
+    @media print {
+      body {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1 class="title">${escapeHtml(title)}</h1>
+    <div class="meta">
+      <span><strong>Kaynak:</strong> ${escapeHtml(source)}</span>
+      <span><strong>Format:</strong> ${escapeHtml(modeLabel)}</span>
+      <span><strong>Tarih:</strong> ${escapeHtml(today)}</span>
+    </div>
+    ${url ? `<div class="meta url"><span><strong>Bağlantı:</strong> ${escapeHtml(url)}</span></div>` : ""}
+  </div>
+  <main>
+    ${bodyHtml}
+  </main>
+</body>
+</html>`);
+  printWin.document.close();
+
+  printWin.onload = () => {
+    setTimeout(() => {
+      printWin.focus();
+      printWin.print();
+    }, 150);
+  };
 }
 
 downloadBtn?.addEventListener("click", () => {
@@ -596,30 +715,11 @@ downloadBtn?.addEventListener("click", () => {
     return;
   }
 
-  const mode = (formatEl.value || "").toLowerCase();
-  const baseName = slugifyFilename(lastExtractedMeta.title);
-
-  let fileContent = "";
-  let fileName = "";
-  let mimeType = "text/plain;charset=utf-8";
-
-  if (mode.includes("flash")) {
-    fileContent = "\uFEFF" + buildAnkiCsv(output);
-    fileName = `${baseName}-anki.csv`;
-    mimeType = "text/csv;charset=utf-8";
-  } else {
-    fileContent = buildObsidianMarkdown(output);
-    fileName = `${baseName}.md`;
-    mimeType = "text/markdown;charset=utf-8";
+  try {
+    const mode = (formatEl?.value || "").toLowerCase();
+    exportAsPdf(output, mode);
+    setConvertStatus("PDF yazdırma penceresi açıldı (Hedef: PDF olarak kaydet).");
+  } catch (err) {
+    setConvertStatus(err?.message || String(err));
   }
-
-  const blob = new Blob([fileContent], { type: mimeType });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  a.click();
-  URL.revokeObjectURL(url);
-
-  setConvertStatus(`${fileName} indirildi.`);
 });
