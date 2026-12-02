@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import crypto from "crypto";
 
 const app = express();
 app.use(cors());
@@ -17,6 +18,11 @@ const db = {
     ["PRO-TEST-1234", { licenseKey: "PRO-TEST-1234", plan: "pro", status: "active", maxDevices: 3 }]
   ])
 };
+
+function generateLicenseKey() {
+  const part = () => crypto.randomBytes(2).toString("hex").toUpperCase();
+  return `PRO-${part()}-${part()}`;
+}
 
 function getWindowKey(plan) {
   const now = new Date();
@@ -129,6 +135,7 @@ async function callGemini(prompt) {
 
   return output;
 }
+
 app.get("/health", (req, res) => {
   res.json({ ok: true });
 });
@@ -234,10 +241,22 @@ app.post("/api/convert", async (req, res) => {
 });
 
 app.post("/api/webhooks/billing", (req, res) => {
-  const { eventName, licenseKey, status = "active", expiresAt = null } = req.body || {};
-  if (!licenseKey) {
-    return res.status(400).json({ error: "licenseKey eksik." });
+  const webhookSecret = process.env.BILLING_WEBHOOK_SECRET;
+  if (webhookSecret) {
+    const incomingSecret = String(req.headers["x-webhook-secret"] || "");
+    if (incomingSecret !== webhookSecret) {
+      return res.status(401).json({ error: "Geçersiz webhook anahtarı." });
+    }
   }
+
+  const {
+    eventName = "order_created",
+    licenseKey: providedKey,
+    status = "active",
+    expiresAt = null
+  } = req.body || {};
+
+  const licenseKey = String(providedKey || generateLicenseKey()).trim();
 
   const normalizedStatus =
     eventName === "subscription_cancelled" || eventName === "subscription_expired"
@@ -252,7 +271,11 @@ app.post("/api/webhooks/billing", (req, res) => {
     expiresAt
   });
 
-  return res.json({ ok: true });
+  return res.json({
+    ok: true,
+    licenseKey,
+    status: normalizedStatus
+  });
 });
 
 app.listen(PORT, () => {
