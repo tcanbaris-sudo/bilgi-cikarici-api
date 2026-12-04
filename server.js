@@ -73,6 +73,23 @@ function getLimitForPlan(plan) {
 function buildPrompt(mode, rawText) {
   const normalized = (mode || "").toLowerCase();
 
+  if (normalized.includes("summary") || normalized.includes("faq") || normalized.includes("özet")) {
+    return `Aşağıdaki metni analiz et ve yanıtı Türkçe, net ve düzenli biçimde iki bölüm halinde oluştur:
+
+## Özet
+- Metnin ana konusunu ve temel noktalarını kısa ve öz maddelerle özetle.
+
+## Sık Sorulan Sorular
+- Metindeki en önemli soruları ve kısa, net yanıtlarını şu formatta yaz:
+  **Soru:** ...
+  **Cevap:** ...
+
+Yalnızca verilen metindeki bilgilere sadık kal.
+
+Metin:
+${rawText}`;
+  }
+
   if (normalized.includes("flash") || normalized.includes("soru")) {
     return `Aşağıdaki metinden öğrenmeye yönelik net ve kısa Soru-Cevap Flashcard'lar üret.
 Her kartı şu formatta yaz:
@@ -197,7 +214,7 @@ app.post("/api/license/activate", (req, res) => {
 app.post("/api/convert", async (req, res) => {
   try {
     const installId = String(req.headers["x-install-id"] || req.body?.installId || "").trim();
-    const format = String(req.body?.format || "flashcards").trim();
+    const format = String(req.body?.format || "summary_faq").trim();
     const rawText = String(req.body?.text || "").trim();
 
     if (!installId) {
